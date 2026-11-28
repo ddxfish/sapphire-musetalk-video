@@ -35,6 +35,11 @@ async def setup(body=None, **_):
     return await _do(maker.setup, persona, body or {}) if persona else WHOSE
 
 
+async def starter(**_):
+    """Install the workflow that ships with the plugin into the ComfyUI plugin's list."""
+    return await _do(maker.starter_install)
+
+
 async def pose_put(request=None, **_):
     """A pose's picture (multipart: persona, name, file). No name, or home: her home picture."""
     form = await request.form()

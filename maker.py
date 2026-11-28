@@ -277,6 +277,47 @@ def workflows():
     return [w for w in _all_flows() if w.get("kind", "video") == "video"]
 
 
+STARTER = Path(__file__).parent / "workflows" / "avatar-ltx25-first-last.json"
+MODEL_KEYS = ("unet_name", "vae_name", "clip_name", "ckpt_name", "model_name")
+
+
+def _models(graph):
+    """The model files a graph's loaders name."""
+    return sorted({str(v) for n in graph.values() for k, v in n["inputs"].items() if k in MODEL_KEYS and isinstance(v, str)})
+
+
+def starter():
+    """The workflow that ships (LTX-2.5, first and last frame), offered while no workflow with a
+    first and a last frame is installed: {name, models: the files it needs in ComfyUI}. Else None."""
+    if not STARTER.exists() or any(w["slots"] == 2 for w in workflows()):
+        return None
+    try:
+        from plugins.comfyui import comfy as cf
+        if cf.find(STARTER.stem)[1]:
+            return None
+        graph, _ = cf.read(STARTER)
+    except Exception:
+        return None
+    return {"name": STARTER.stem, "models": _models(graph)}
+
+
+def starter_install():
+    """Put the shipped workflow into the ComfyUI plugin's list, the way an upload would. Never over one of its name."""
+    try:
+        from plugins.comfyui import comfy as cf
+    except Exception:
+        raise MakerError("The ComfyUI plugin is not on: turn it on in Settings > Plugins first.") from None
+    try:
+        graph, meta = cf.from_upload(STARTER.read_bytes())
+    except (OSError, cf.ComfyError) as e:
+        raise MakerError(f"The workflow that ships with this plugin can't be read ({e}).") from None
+    with cf.LOCK:
+        if cf.find(STARTER.stem)[1]:
+            raise MakerError(f"A workflow called '{STARTER.stem}' is already installed.")
+        cf.write(STARTER.stem, graph, meta)
+    return {"name": STARTER.stem, "models": _models(graph)}
+
+
 def stills():
     """Its image workflows that take a picture in: the ones that can show her in a new position."""
     return [w for w in _all_flows() if w.get("kind") == "image" and w["slots"] >= 1]
@@ -560,6 +601,7 @@ def view(persona):
                 "poses": poses, "rows": rows, "deck": deck, "workflows": workflows(), "max_tries": MAX_TRIES,
                 "using": [w["name"] if w else "" for w in (*flows_for(st), still_for(st))], "seconds": st.get("seconds") or 0,
                 "length": (flows_for(st)[0] or {}).get("length"),
+                "starter": starter(),
                 "default_frame": FRAME, "default_frame_to": FRAME_TO}
 
 

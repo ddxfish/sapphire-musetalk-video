@@ -4,7 +4,7 @@ Her body is a library of short video clips per persona. Her lips are painted ont
 clip as she speaks (MuseTalk 1.5), and she calls animations with the tag she already
 knows: `<<avatar: wave>>`, `<<avatar: dance loop>>`.
 
-Nothing ships with the plugin. On first use its service downloads about 4 GB into
+No model ships with the plugin. On first use its service downloads about 4 GB into
 `user/models/vidavatar`: MuseTalk's UNet, whisper-tiny, a decoder (TAESD for Fast, the
 SD VAE for Sharp), DWPose and a face parser, each checked against a pinned hash, and
 three files of MuseTalk's source from a pinned commit. With Lips set to Off nothing is
@@ -32,8 +32,12 @@ needs to see. The page shows what prep found in each clip.
 ## Making clips
 
 **Apps > Avatar Video.** It needs the ComfyUI plugin and a video workflow in it that starts
-from a picture (upload one there, or run it once in ComfyUI and import the last run). No
-workflow ships with this plugin.
+from a picture. One ships: with no workflow that takes a first and a last frame installed,
+the page offers "Install the starter workflow (LTX-2.5)", which puts
+`workflows/avatar-ltx25-first-last.json` into the ComfyUI plugin's list. It runs on
+ComfyUI's built-in nodes (it was made on ComfyUI 0.46) and needs LTX-2.5's five model files
+in ComfyUI's models folders (listed under "The workflow that ships"). Any other workflow
+works too: upload it in the ComfyUI plugin, or run it once in ComfyUI and import the last run.
 
 1. Pick the persona. Her full-body picture shows on the left, or the ask to upload it: the
    frame every animation starts and ends on. Standing, face to the camera, mouth closed.
@@ -170,8 +174,22 @@ Nothing below is in this plugin; each comes from its source the first time it is
 | torch, torchvision (cu128) | download.pytorch.org | BSD-3; they pull NVIDIA's CUDA runtime wheels (NVIDIA license) |
 | av | PyPI | BSD-3 (PyAV itself); its PyPI wheels bundle a GPL build of FFmpeg. Fetched by pip, never shipped here |
 
-Her clips are made by whatever video workflow is installed in ComfyUI; no workflow and no
-model for that ships or is fetched by this plugin, and theirs are their own terms.
+## The workflow that ships, and what it needs
+
+`workflows/avatar-ltx25-first-last.json` is ComfyUI's template `video_ltx2_5_flf2v` in the
+form ComfyUI runs (github.com/Comfy-Org/workflow_templates: MIT, Copyright (c) 2023-present
+Comfy Org; the notice is in `workflows/README.md`). Its sample prompt, picture names and
+negative prompt were taken out. It ships in this plugin; the models it names do not, and
+this plugin never fetches them. They go into ComfyUI's `models/` folders:
+
+| File | Folder | From | License |
+|---|---|---|---|
+| `ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors` | `diffusion_models` | huggingface.co/Lightricks/LTX-2.5 | LTX-2.x Community License Agreement (github.com/Lightricks/LTX-2, `LICENSE-2_x`); the repo asks you to accept its terms before a download |
+| `ltx-2.5-video-vae-bf16.safetensors`, `ltx-2.5-audio-vae-bf16.safetensors` | `vae` | same repo | same |
+| `gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors` | `text_encoders` | same repo | same |
+| `gemma4_e2b_it_int8_convrot.safetensors` | `text_encoders` | huggingface.co/Comfy-Org/gemma-4 | Apache-2.0 |
+
+Clips made with any other workflow are under that workflow's and its models' own terms.
 
 ## Credits
 

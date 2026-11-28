@@ -56,6 +56,7 @@ export function render(container) {
                         <label title="How long each clip is. Empty: the workflow's own length. A row's own box, in the list, wins for that row.">Seconds per clip <input type="number" class="av-secs" step="1" style="width:70px;"></label>
                         <span class="av-secs-words" style="${muted}"></span>
                     </div>
+                    <div class="av-starter" style="display:none;padding:8px 12px;${box}"></div>
                     <div class="av-status" style="${muted}"></div>
                     <div class="av-counts"></div>
                     <div style="${muted}">Click a made clip's name to watch it on the left. Tick "loop inside" for an animation she should stay in (sitting): it becomes three clips, shown beneath it.</div>
@@ -81,6 +82,7 @@ export function render(container) {
     let picked = null;       // a clip a person clicked to watch out of turn
     let waited = null;       // the clips that were waiting for a thumb at the last look (null: no look yet)
     const wanted = new Set(); // clips a person asked for one at a time: each is shown when it is made
+    let installed = null;     // the shipped workflow, once it was installed from this page: {name, models}
 
     const say = e => { note.textContent = e?.message || String(e || ''); };
     const focused = el => el.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
@@ -171,6 +173,17 @@ export function render(container) {
             + `<span style="color:${GREEN}">${n.Accepted} accepted</span> · <span style="color:${AMBER}">${s.deck.length} to rate</span>`
             + (n.working ? ` · ${n.working} in the works` : '') + ` · ${n.Missing} missing` + (n.Skipped ? ` · ${n.Skipped} skipped` : '') + (n.Failed ? ` · <span style="color:${RED}">${n.Failed} failed</span>` : '') + '</span>';
         $('.av-using').textContent = s.using?.[0] ? `Made with the workflow ${s.using[0]}` + (s.using[2] ? `; a new position's picture with ${s.using[2]}.` : '.') : 'No video workflow that starts from a picture is installed yet (Settings > Plugins > ComfyUI).';
+        // No workflow with a first and a last frame is installed: the one that ships is offered. Once installed, what it needs stays up.
+        const sb = $('.av-starter'), offer = s.starter ? 'offer:' + s.starter.name : installed ? 'done:' + installed.name : '';
+        if (sb.dataset.is !== offer) {
+            sb.dataset.is = offer;
+            sb.style.display = offer ? '' : 'none';
+            const files = m => `It needs these files in ComfyUI's models folders: <b>${m.models.map(esc).join('</b>, <b>')}</b>. The plugin's README says where each comes from.`;
+            sb.innerHTML = s.starter ? `${s.using?.[0] ? 'No workflow with a first and a last frame is installed: her clips loop best with one.' : 'No video workflow is installed to make her clips with.'}
+                    <button class="btn av-starter-go" style="margin:0 6px;font-weight:700;">Install the starter workflow (LTX-2.5)</button>
+                    <div style="${muted}margin-top:4px;">${files(s.starter)}</div>`
+                : installed ? `Installed the workflow "${esc(installed.name)}". <span style="${muted}">${files(installed)}</span>` : '';
+        }
         if (s.note) note.textContent = s.note;
         if (picked && !byName(s, picked)?.url) picked = null;
         // A clip just came in for a thumb. What is on the left gives way to it unless it is itself still waiting for one:
@@ -397,6 +410,11 @@ export function render(container) {
     $('.av-secs').onchange = e => { e.target.blur(); send('maker', json('PUT', { persona, seconds: Number(e.target.value) || 0 })); };
     $('.av-go').onclick = () => send('maker/go', json('POST', { persona }));
     $('.av-stop').onclick = () => send('maker/stop', json('POST', { persona }));
+    $('.av-starter').onclick = async e => {
+        if (!e.target.closest('.av-starter-go')) return;
+        say('');
+        try { installed = await api('maker/starter', json('POST', {})); await refresh(); } catch (err) { say(err); }
+    };
     $('.av-settings').onclick = () => { window._settingsTab = 'vidavatar'; switchView('settings'); };
 
     async function refresh() {
