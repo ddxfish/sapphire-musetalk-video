@@ -1,0 +1,195 @@
+{
+  "name": "vidavatar",
+  "short_display_name": "Avatar Video",
+  "version": "0.3.0",
+  "min_core_version": "2.16.9",
+  "description": "Video avatar: her body from a library of clips per persona, her lips painted on live from her voice (MuseTalk), animations she calls as she speaks",
+  "author": "sapphire",
+  "icon": "🎞️",
+  "priority": 50,
+  "default_enabled": false,
+  "privacy_aware": true,
+  "surfaces": [
+    "chat"
+  ],
+  "platforms": [
+    "linux",
+    "win32"
+  ],
+  "settingsUI": "plugin",
+  "environment": {
+    "python": "3.10",
+    "pip": [
+      "--extra-index-url=https://download.pytorch.org/whl/cu128",
+      "torch==2.7.1+cu128",
+      "torchvision==0.22.1+cu128",
+      "diffusers==0.30.2",
+      "transformers==4.39.2",
+      "huggingface_hub==0.30.2",
+      "accelerate==0.28.0",
+      "safetensors",
+      "numpy==1.26.4",
+      "opencv-python==4.9.0.80",
+      "onnxruntime",
+      "rtmlib",
+      "scipy",
+      "av",
+      "pillow",
+      "requests"
+    ]
+  },
+  "capabilities": {
+    "services": [
+      {
+        "name": "server",
+        "entry": "server.py",
+        "port": 5023,
+        "port_setting": "port",
+        "health": "/health"
+      }
+    ],
+    "hooks": {
+      "prompt_inject": "hooks/prompt_inject.py",
+      "tts_stream_start": "hooks/voice.py",
+      "tts_chunk_audio": "hooks/voice.py",
+      "tts_stream_end": "hooks/voice.py",
+      "tts_stop": "hooks/voice.py"
+    },
+    "daemon": {
+      "entry": "daemon.py"
+    },
+    "routes": [
+      {
+        "method": "GET",
+        "path": "status",
+        "handler": "routes/api.py:status",
+        "live": true
+      },
+      {
+        "method": "GET",
+        "path": "library",
+        "handler": "routes/api.py:library",
+        "live": true
+      },
+      {
+        "method": "POST",
+        "path": "upload",
+        "handler": "routes/api.py:upload"
+      },
+      {
+        "method": "DELETE",
+        "path": "clips/{persona}/{name}",
+        "handler": "routes/api.py:delete_clip"
+      },
+      {
+        "method": "GET",
+        "path": "clip/{persona}/{name}",
+        "handler": "routes/api.py:clip",
+        "media": true
+      },
+      {
+        "method": "POST",
+        "path": "cue",
+        "handler": "routes/api.py:cue"
+      },
+      {
+        "method": "POST",
+        "path": "restart",
+        "handler": "routes/api.py:restart"
+      },
+      {"method": "GET", "path": "maker", "handler": "routes/maker.py:state", "live": true},
+      {"method": "PUT", "path": "maker", "handler": "routes/maker.py:setup"},
+      {"method": "POST", "path": "maker/pose", "handler": "routes/maker.py:pose_put"},
+      {"method": "POST", "path": "maker/pose_new", "handler": "routes/maker.py:pose_new"},
+      {"method": "POST", "path": "maker/loop", "handler": "routes/maker.py:loop"},
+      {"method": "GET", "path": "maker/pose/{persona}/{name}", "handler": "routes/maker.py:pose_get", "media": true},
+      {"method": "DELETE", "path": "maker/pose/{persona}/{name}", "handler": "routes/maker.py:pose_del"},
+      {"method": "PUT", "path": "maker/row", "handler": "routes/maker.py:row_put"},
+      {"method": "DELETE", "path": "maker/row/{persona}/{name}", "handler": "routes/maker.py:row_del"},
+      {"method": "POST", "path": "maker/go", "handler": "routes/maker.py:go"},
+      {"method": "POST", "path": "maker/stop", "handler": "routes/maker.py:stop"},
+      {"method": "POST", "path": "maker/verdict", "handler": "routes/maker.py:verdict"},
+      {"method": "GET", "path": "maker/file/{persona}/{name}", "handler": "routes/maker.py:file", "media": true}
+    ],
+    "sidebar_accordion": {
+      "title": "Avatar Video",
+      "icon": "🎞️",
+      "content": "sidebar.html",
+      "script": "sidebar.js"
+    },
+    "app": {
+      "label": "Avatar Video",
+      "icon": "🎞️",
+      "description": "Make her clips: generate her animations, watch each one, keep it or make it again"
+    },
+    "settings": [
+      {
+        "key": "lips",
+        "type": "string",
+        "label": "Lips",
+        "default": "fast",
+        "options": [
+          {
+            "label": "Off: her clips and her voice, no lip sync, no GPU",
+            "value": "off"
+          },
+          {
+            "label": "Fast: tiny decoder, about 2 GB of video memory",
+            "value": "fast"
+          },
+          {
+            "label": "Sharp: stock decoder, about 3 GB",
+            "value": "sharp"
+          }
+        ],
+        "help": "Her mouth is painted onto each clip as she speaks. Fast and Sharp look alike at a full-body face size; Sharp takes about three times the GPU. Off needs no models. Measured on an RTX 5090. Saving restarts the service."
+      },
+      {
+        "key": "detail",
+        "type": "string",
+        "label": "Lip detail",
+        "default": "medium",
+        "options": [
+          {
+            "label": "Full: her mouth redrawn every frame",
+            "value": "full"
+          },
+          {
+            "label": "Medium: every 2nd frame, the ones between blended",
+            "value": "medium"
+          },
+          {
+            "label": "Light: every 3rd frame",
+            "value": "light"
+          }
+        ],
+        "help": "How many times a second her mouth is redrawn. Her body always plays at the clip's full frame rate. Medium is about half the GPU of Full, Light a little less again. Saving restarts the service."
+      },
+      {
+        "key": "persona",
+        "type": "string",
+        "label": "Persona",
+        "default": "",
+        "placeholder": "follow the chat",
+        "help": "Empty: the clips of the persona in the chat she speaks in. A persona's name pins that one."
+      },
+      {
+        "key": "models_dir",
+        "type": "string",
+        "label": "Models folder",
+        "default": "",
+        "tab": "Advanced",
+        "placeholder": "user/models/vidavatar",
+        "help": "Where her lip models (about 4 GB) download to and load from. Empty: user/models/vidavatar, which Sapphire's backups skip (they download again if lost). Saving restarts the service."
+      },
+      {
+        "key": "port",
+        "type": "number",
+        "label": "Service port",
+        "default": 5023,
+        "tab": "Advanced",
+        "help": "Local port of the video avatar service. Saving restarts the service."
+      }
+    ]
+  }
+}
